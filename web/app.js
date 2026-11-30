@@ -23,12 +23,68 @@
   }
   const badge = (text, t) => `<span class="badge b-${t || tone(text)}">${esc(text)}</span>`;
 
+  // Numeric values count up on reveal; text values are printed as-is.
+  const statValue = (v) =>
+    /^-?\d+(\.\d+)?$/.test(String(v))
+      ? `<span data-count="${esc(v)}">0</span>`
+      : esc(v);
+
   const stats = (items) =>
     `<div class="stats">${items
-      .map(([l, v, u]) => `<div class="stat"><div class="stat-l">${esc(l)}</div><div class="stat-v">${esc(v)}${u ? `<small>${esc(u)}</small>` : ""}</div></div>`)
+      .map(([l, v, u]) => `<div class="stat"><div class="stat-l">${esc(l)}</div><div class="stat-v">${statValue(v)}${u ? `<small>${esc(u)}</small>` : ""}</div></div>`)
       .join("")}</div>`;
 
-  const bar = (v, max = 100) => `<div class="bar-t"><div class="bar-f" style="width:${Math.max(0, Math.min(100, (+v / max) * 100)) || 0}%"></div></div>`;
+  const pct = (v, max = 100) => Math.max(0, Math.min(100, (+v / max) * 100)) || 0;
+
+  // Width is left to the motion layer so the bar eases in when scrolled into view.
+  const bar = (v, max = 100, colour) =>
+    `<div class="bar-t"><div class="bar-f" data-w="${pct(v, max).toFixed(1)}%"${colour ? ` style="background:${colour}"` : ""}></div></div>`;
+
+  // Ordinal magnitude -> steps of one sequential hue.
+  const ACTIVITY_COLOUR = {
+    high: "var(--seq-6)",
+    moderate: "var(--seq-4)",
+    medium: "var(--seq-4)",
+    low: "var(--seq-2)",
+  };
+  // Reserved status colours; every bar carries its text label alongside.
+  const PRIORITY_COLOUR = {
+    high: "var(--good)",
+    medium: "var(--warn)",
+    moderate: "var(--warn)",
+    low: "var(--ink-3)",
+  };
+  const colourBy = (map) => (label) => {
+    const key = String(label).toLowerCase().split(" ")[0];
+    return map[key] || "var(--ink-3)";
+  };
+
+  const GAUGE_R = 48;
+  const GAUGE_C = 2 * Math.PI * GAUGE_R;
+
+  function gauge(value, caption = "Overall") {
+    const off = GAUGE_C * (1 - pct(value) / 100);
+    return `<div class="gauge">
+      <svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true">
+        <circle class="track" cx="56" cy="56" r="${GAUGE_R}" fill="none" stroke-width="8"></circle>
+        <circle class="fill" cx="56" cy="56" r="${GAUGE_R}" fill="none" stroke-width="8"
+                stroke-dasharray="${GAUGE_C.toFixed(1)}" stroke-dashoffset="${GAUGE_C.toFixed(1)}"
+                data-off="${off.toFixed(1)}"></circle>
+      </svg>
+      <div class="gauge-c">
+        <span class="gauge-n" data-count="${num(value)}">0</span>
+        <span class="gauge-d">${esc(caption)}</span>
+      </div>
+    </div>`;
+  }
+
+  // Called after markup lands so the arc animates from empty to its value.
+  function activate(root) {
+    root.querySelectorAll(".gauge .fill[data-off]").forEach((c) => {
+      requestAnimationFrame(() => (c.style.strokeDashoffset = c.dataset.off));
+    });
+    if (window.MoleMotion) window.MoleMotion.refresh(root);
+  }
 
   const scoreBars = (items) =>
     `<div class="bars">${items
@@ -54,11 +110,14 @@
       Object.entries(obj || {}).map(([k, v]) => ({ k, v: typeof v === "number" ? +v.toFixed(3) : v })),
     );
 
-  function hchart(counts) {
+  function hchart(counts, colourFor) {
     const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
     const max = Math.max(1, ...entries.map((e) => e[1]));
     return `<div class="hchart">${entries
-      .map(([k, v]) => `<div class="hrow"><span title="${esc(k)}">${esc(k)}</span>${bar(v, max)}<b>${v}</b></div>`)
+      .map(
+        ([k, v]) =>
+          `<div class="hrow"><span title="${esc(k)}">${esc(k)}</span>${bar(v, max, colourFor && colourFor(k))}<b>${v}</b></div>`,
+      )
       .join("")}</div>`;
   }
 
@@ -286,15 +345,22 @@
         <div class="lead">
           ${svg(structure) ? `<figure class="struct" style="margin:0">${svg(structure)}<figcaption class="struct-c"><span>2D structure</span><span>${esc(formula)}</span></figcaption></figure>` : ""}
           <div>
+            <div class="gauge-wrap">
+              ${gauge(r.overall_score, "of 100")}
+              <div class="gauge-meta">
+                <div class="sub-t">Candidate assessment</div>
+                <div class="mol" style="margin-bottom:10px">${badge(r.priority)}${badge(a.drug_likeness || "—")}</div>
+                <p class="small">${esc(activity)} predicted activity, combining the QSAR and ADMET scores below.</p>
+              </div>
+            </div>
             ${stats([
-              ["Overall score", num(r.overall_score), "/ 100"],
               ["Predicted pIC50", num(q.predicted_pIC50, 2)],
               ["ADMET score", num(a.admet_score), "/ 100"],
-              ["Activity", activity],
+              ["Analogues", evald.length || (result.generation || []).length],
             ])}
-            ${ex.recommendation ? `<div class="note"><div class="note-t">Recommendation</div>${esc(ex.recommendation)}</div>` : ""}
           </div>
         </div>
+        ${ex.recommendation ? `<div class="note"><div class="note-t">Recommendation</div>${esc(ex.recommendation)}</div>` : ""}
         ${tabs("s", ["Summary", "Properties", "Optimisation", "Analogues", "Export"])}
         ${panel("s", 0, `
           <div class="two">
@@ -343,6 +409,8 @@
         }
       }),
     );
+
+    activate(singleResult);
   }
 
   // ================================================================ batch
@@ -444,8 +512,8 @@
         ) : `<p class="small">No molecules were screened successfully.</p>`)}
         ${panel("b", 1, ok.length ? `
           <div class="two even">
-            <div><h3 class="sub-t">Activity</h3>${hchart(count("Activity"))}</div>
-            <div><h3 class="sub-t">Priority</h3>${hchart(count("Priority"))}</div>
+            <div><h3 class="sub-t">Activity</h3>${hchart(count("Activity"), colourBy(ACTIVITY_COLOUR))}</div>
+            <div><h3 class="sub-t">Priority</h3>${hchart(count("Priority"), colourBy(PRIORITY_COLOUR))}</div>
           </div>
           <h3 class="sub-t" style="margin-top:32px">Overall score by compound</h3>
           <div class="hchart">${Object.entries(byCompound)
@@ -474,6 +542,8 @@
         }
       }),
     );
+
+    activate(batchResult);
   }
 
   // ================================================================ similarity
@@ -541,5 +611,7 @@
     $("#dl-sim").addEventListener("click", () =>
       download("MOLE_AI_similarity_results.csv", toCSV(matches, ["compound_id", "smiles", "similarity"]), "text/csv"),
     );
+
+    activate(simResult);
   }
 })();

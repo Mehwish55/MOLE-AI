@@ -34,46 +34,54 @@
     <main>
       <!-- ========================= Overview ========================= -->
       <section class="view" id="view-overview">
-        <div class="hero">
-          <div class="hero-copy">
-            <div class="sec-k">Small-molecule discovery</div>
-            <h1 class="hero-t">Screen, rank and refine <em>drug candidates</em>.</h1>
-            <p class="hero-s">Molecular descriptors, QSAR activity and ADMET profiling brought together in one prioritisation workflow.</p>
-            <div class="hero-cta">
-              <a class="btn primary" href="#single">Analyse a molecule</a>
-              <a class="btn" href="#batch">Screen a library</a>
+        <section class="stage">
+          <canvas class="stage-bg" id="lattice" aria-hidden="true"></canvas>
+          <div class="stage-grid">
+            <div class="stage-copy">
+              <div class="eyebrow"><span class="pip"></span>Small-molecule discovery</div>
+              <h1 class="stage-t">Screen, rank and refine <em>drug candidates</em>.</h1>
+              <p class="stage-s">Molecular descriptors, QSAR activity and ADMET profiling, brought together in one prioritisation workflow.</p>
+              <div class="stage-cta">
+                <a class="btn primary lg" href="#single">Analyse a molecule<span class="arw">→</span></a>
+                <a class="btn ghost lg" href="#batch">Screen a library</a>
+              </div>
             </div>
+            <figure class="plate">
+              <div class="plate-top"><span class="fig-n">Fig. 1</span><span class="plate-tag">Reference compound</span></div>
+              <img src="fig-imatinib.svg" alt="Skeletal structure of imatinib" width="560" height="340">
+              <figcaption><i>Imatinib</i> — C<sub>29</sub>H<sub>31</sub>N<sub>7</sub>O, MW 493.6. A BCR-ABL tyrosine-kinase inhibitor and a landmark of rational drug design.</figcaption>
+            </figure>
           </div>
-          <figure class="plate">
-            <img src="fig-imatinib.svg" alt="Skeletal structure of imatinib" width="560" height="340">
-            <figcaption>
-              <span class="fig-n">Fig. 1</span>
-              <span><i>Imatinib</i> — C<sub>29</sub>H<sub>31</sub>N<sub>7</sub>O, MW 493.6. A BCR-ABL tyrosine-kinase inhibitor and a landmark of rational drug design.</span>
-            </figcaption>
-          </figure>
-        </div>
+          <div class="stage-rail">
+            <div><span class="rail-v" data-count="500">0</span><span class="rail-k">Molecules per batch</span></div>
+            <div><span class="rail-v" data-count="82" data-suffix="s">0</span><span class="rail-k">To screen a full library</span></div>
+            <div><span class="rail-v">4</span><span class="rail-k">Models per compound</span></div>
+            <div><span class="rail-v">2D</span><span class="rail-k">Structures rendered</span></div>
+          </div>
+        </section>
 
-        <div class="specs">
+        <div class="specs reveal">
           <div><span class="spec-k">Fingerprints</span><span class="spec-v">Morgan / ECFP4</span></div>
           <div><span class="spec-k">Activity model</span><span class="spec-v">QSAR · pIC<sub>50</sub></span></div>
           <div><span class="spec-k">Drug-likeness</span><span class="spec-v">Lipinski Ro5 · ADMET</span></div>
           <div><span class="spec-k">Toolkit</span><span class="spec-v">RDKit · scikit-learn</span></div>
         </div>
 
-        <div class="cards">
-          <a class="card" href="#single">
+        <h2 class="sub-t reveal">What it does</h2>
+        <div class="cards stagger">
+          <a class="card reveal" href="#single">
             <span class="card-n">01</span>
             <span class="card-t">Single molecule</span>
             <span class="card-d">Profile one compound: activity, ADMET, ranking and suggested analogues.</span>
             <span class="card-m">Input — one SMILES string</span>
           </a>
-          <a class="card" href="#batch">
+          <a class="card reveal" href="#batch">
             <span class="card-n">02</span>
             <span class="card-t">Batch screening</span>
             <span class="card-d">Rank a whole library and export the shortlist as CSV or a PDF report.</span>
             <span class="card-m">Input — CSV, free up to 5 molecules</span>
           </a>
-          <a class="card" href="#similarity">
+          <a class="card reveal" href="#similarity">
             <span class="card-n">03</span>
             <span class="card-t">Similarity</span>
             <span class="card-d">Find the library compounds closest in structure to a query molecule.</span>
@@ -81,8 +89,8 @@
           </a>
         </div>
 
-        <h2 class="sub-t">How it works</h2>
-        <div class="steps">
+        <h2 class="sub-t reveal">How it works</h2>
+        <div class="steps stagger reveal">
           <div class="step"><div class="step-n">01</div><div class="step-t">Prepare</div><div class="step-d">A CSV with a smiles column. compound_id is optional.</div></div>
           <div class="step"><div class="step-n">02</div><div class="step-t">Upload</div><div class="step-d">Drop the file into Batch screening.</div></div>
           <div class="step"><div class="step-n">03</div><div class="step-t">Screen</div><div class="step-d">Each molecule is validated, described, predicted and scored.</div></div>
@@ -194,6 +202,7 @@
   </div>
 
   <script src="config.js"></script>
+  <script src="motion.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
